@@ -1,19 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800">
-  <defs>
-    <radialGradient id="bge" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#f6f1fd"/><stop offset="1" stop-color="#dccdf6"/></radialGradient>
-    <linearGradient id="shinee" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient>
-    <filter id="she" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="24" stdDeviation="22" flood-color="#1a0633" flood-opacity=".35"/></filter>
-  </defs>
-  <rect width="800" height="800" fill="url(#bge)"/>
-      <g transform="translate(400 400) rotate(-18)" filter="url(#she)">
-        <rect x="-300" y="-46" width="600" height="92" rx="46" fill="#18181b"/>
-        <rect x="-300" y="-46" width="600" height="92" rx="46" fill="url(#shinee)"/>
-        
-        <circle cx="-240" cy="0" r="7" fill="#000" opacity=".22"/><circle cx="-206" cy="0" r="7" fill="#000" opacity=".22"/><circle cx="-172" cy="0" r="7" fill="#000" opacity=".22"/><circle cx="-138" cy="0" r="7" fill="#000" opacity=".22"/><circle cx="-104" cy="0" r="7" fill="#000" opacity=".22"/><circle cx="-70" cy="0" r="7" fill="#000" opacity=".22"/>
-        <g transform="translate(110 0)"><rect x="-62" y="-26" width="124" height="52" rx="12" fill="#D4AF37"/>
-    <text x="0" y="8" text-anchor="middle" font-family="Georgia,serif" font-size="20" font-weight="700" letter-spacing="3" fill="#2a0a4a">WEBYA</text></g>
-        
-  <g transform="translate(220 0) scale(0.7)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+<defs>
+  <radialGradient id="stagee" cx="50%" cy="42%" r="70%">
+    <stop offset="0" stop-color="#3a1468"/><stop offset=".45" stop-color="#1c0836"/><stop offset="1" stop-color="#08030f"/>
+  </radialGradient>
+  <radialGradient id="floore" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#d4af37" stop-opacity=".28"/><stop offset="1" stop-color="#d4af37" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="golde" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#f6e3a1"/><stop offset=".35" stop-color="#d4af37"/><stop offset=".7" stop-color="#a8831f"/><stop offset="1" stop-color="#f0d27a"/>
+  </linearGradient>
+  <linearGradient id="mattee" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#2a2a30"/><stop offset=".5" stop-color="#121216"/><stop offset="1" stop-color="#050507"/>
+  </linearGradient>
+  <linearGradient id="sheene" x1="0" y1="0" x2="1" y2=".6">
+    <stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/>
+  </linearGradient>
+  <linearGradient id="bande" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#3a3a42"/><stop offset=".35" stop-color="#17171b"/><stop offset="1" stop-color="#060608"/>
+  </linearGradient>
+  <filter id="she" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="40" stdDeviation="34" flood-color="#000" flood-opacity=".6"/></filter>
+  <filter id="glowe" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="40"/></filter>
+</defs>
+  <rect width="1000" height="1000" fill="url(#stagee)"/>
+  <circle cx="500" cy="430" r="300" fill="#7b3fe4" opacity=".22" filter="url(#glowe)"/>
+  <ellipse cx="500" cy="800" rx="360" ry="60" fill="url(#floore)"/><g transform="translate(500 470) rotate(-16)" filter="url(#she)">
+  <rect x="-330" y="-50" width="660" height="100" rx="50" fill="url(#bande)"/>
+  <rect x="-330" y="-50" width="660" height="100" rx="50" fill="url(#sheene)"/>
+  <circle cx="-270" cy="0" r="7" fill="#000" opacity=".55"/><circle cx="-234" cy="0" r="7" fill="#000" opacity=".55"/><circle cx="-198" cy="0" r="7" fill="#000" opacity=".55"/><circle cx="-162" cy="0" r="7" fill="#000" opacity=".55"/><circle cx="-126" cy="0" r="7" fill="#000" opacity=".55"/><circle cx="-90" cy="0" r="7" fill="#000" opacity=".55"/><circle cx="-54" cy="0" r="7" fill="#000" opacity=".55"/>
+  <g transform="translate(120 0)">
+  <rect x="-70" y="-28" width="140" height="56" rx="14" fill="url(#golde)"/>
+  <rect x="-70" y="-28" width="140" height="56" rx="14" fill="url(#sheene)"/>
+  <text x="0" y="8" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="20" font-weight="800" letter-spacing="5" fill="#1a0633">WEBYA</text></g>
+  
+  <g transform="translate(240 0) scale(0.8)" fill="none" stroke="url(#golde)" stroke-width="5" stroke-linecap="round">
     <path d="M0 -14 a20 20 0 0 1 0 28"/><path d="M12 -26 a36 36 0 0 1 0 52"/><path d="M24 -38 a52 52 0 0 1 0 76"/>
-  </g>
-      </g></svg>
+  </g></g></svg>

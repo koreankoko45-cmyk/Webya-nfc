@@ -67,7 +67,7 @@
     const url = new URL(a.href, location.origin);
     if (url.origin !== location.origin) return;
     e.preventDefault();
-    $('#navLinks').classList.remove('open');
+    closeMenu();
     if (url.pathname === location.pathname && url.hash) {
       history.pushState({}, '', url.pathname + url.hash); scrollToHash(url.hash); return;
     }
@@ -76,131 +76,136 @@
   window.addEventListener('popstate', () => render());
   function scrollToHash(hash) {
     const el = hash && document.getElementById(hash.slice(1));
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo(0, 0);
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - (el.id === 'marquee' ? 0 : 40), behavior: 'smooth' }); else window.scrollTo(0, 0);
   }
 
   function render(scroll = true) {
     if (!store) return;
     const { pathname, hash } = new URL(location.href);
     let m;
+    resetMotion();
+    document.body.classList.remove('sticky-on');
+    closeMenu();
     document.title = t('title');
     if (pathname === '/') renderHome();
     else if ((m = pathname.match(/^\/produit\/([\w-]+)$/))) renderProduct(m[1]);
     else if (pathname === '/commande') renderOrder();
     else if ((m = pathname.match(/^\/merci\/([\w-]+)$/))) renderDone(m[1]);
     else renderNotFound();
+    forceSolid = !!(pathname.startsWith('/merci') || !app.querySelector('.dark'));
+    bindReveal(); onScroll();
     if (!scroll) return;
     if (hash) requestAnimationFrame(() => scrollToHash(hash)); else window.scrollTo(0, 0);
   }
 
-  /* ---------------- Components ---------------- */
-  function productCard(p) {
+  function productTile(p, i = 0, opts = {}) {
+    const tagline = t('tagline')[p.id] || '';
     return `
-      <article class="pcard pcard-lg">
-        <a class="pimg" href="/produit/${esc(p.slug)}" data-link>
-          <img src="${esc(p.images[0] || '/images/logo.svg')}" alt="${esc(tr(p.name))}" loading="lazy">
-          ${p.images[1] ? `<img class="alt" src="${esc(p.images[1])}" alt="" loading="lazy">` : ''}
+      <article class="tile rv d${i + 1}" data-tile>
+        <a class="tile-media" href="/produit/${esc(p.slug)}" data-link aria-label="${esc(tr(p.name))}">
+          <span class="tile-badge">${esc(t('collection.edition'))}</span>
+          <img src="${esc(p.images[0] || '/images/logo.svg')}" alt="${esc(tr(p.name))}" loading="${opts.eager ? 'eager' : 'lazy'}" decoding="async" width="1000" height="1000">
+          ${p.images[1] ? `<img class="alt" src="${esc(p.images[1])}" alt="" loading="lazy" decoding="async">` : ''}
         </a>
-        <div class="pbody">
-          <h3><a href="/produit/${esc(p.slug)}" data-link>${esc(tr(p.name))}</a></h3>
-          <div class="pcolor"><span class="sw" style="background:${esc(p.colorHex)}"></span>${esc(t('products.color'))} : ${esc(tr(p.color))}</div>
-          <div class="pfoot">
-            <span class="price">${money(p.price)}</span>
-            <a class="btn btn-primary btn-sm" href="/produit/${esc(p.slug)}" data-link>${esc(t('products.view'))}</a>
+        <div class="tile-body">
+          <div>
+            <h3>${esc(tr(p.name))}</h3>
+            <div class="tile-meta"><span class="sw" style="background:${esc(p.colorHex)}"></span>${esc(tr(p.color))}${tagline ? ` · ${esc(tagline)}` : ''}</div>
+          </div>
+          <div class="tile-price gold-text">${money(p.price)}</div>
+          <div class="tile-actions">
+            <a class="btn btn-glass" href="/produit/${esc(p.slug)}" data-link>${esc(t('collection.discover'))}</a>
+            <button class="btn btn-gold" data-quick="${esc(p.id)}">${esc(t('collection.order'))} <span class="arrow">→</span></button>
           </div>
         </div>
       </article>`;
   }
 
-  /* ---------------- Pages ---------------- */
+  function quickOrder(id, qty = 1) {
+    const q = getQty(); q[id] = Math.max(q[id] || 0, qty); setQty(q); navigate('/commande');
+  }
+
   function renderHome() {
     const P = store.products;
-    const [a, b] = [P.find(p => p.id === 'nfc-card') || P[0], P.find(p => p.id === 'nfc-bracelet') || P[1] || P[0]];
+    const mq = t('marquee').map(x => `<span>${esc(x)}</span>`).join('');
+    const B = t('bento');
     app.innerHTML = `
-      <section class="hero">
-        <div class="container hero-inner">
-          <div>
-            <span class="eyebrow">${esc(t('hero.eyebrow'))}</span>
-            <h1>${esc(t('hero.h1a'))}<br><em>${esc(t('hero.h1b'))}</em></h1>
-            <p class="lead">${esc(t('hero.lead'))}</p>
-            <div class="hero-ctas">
-              <a href="/#produits" class="btn btn-gold" data-link>${esc(t('hero.cta'))}</a>
-              <a href="/#comment" class="btn btn-ghost-light" data-link>${esc(t('hero.how'))}</a>
-            </div>
-            <div class="hero-trust">
-              <span>${I.truck} ${esc(t('hero.t1'))}</span>
-              <span>${I.cash} ${esc(t('hero.t2'))}</span>
-              <span>${I.chat} ${esc(t('hero.t3'))}</span>
-            </div>
+      <section class="hero dark grain">
+        <div class="hero-grid" aria-hidden="true"></div>
+        <div class="container hero-copy">
+          <span class="pill"><i></i>${esc(t('hero2.pill'))}</span>
+          <h1 class="slogan-xl" aria-label="WE MAKE IT SIMPLE."><span class="line"><span>We make</span></span><span class="line"><span>it <span class="gold-text">simple.</span></span></span></h1>
+          <p class="hero-sub">${esc(t('hero2.sub'))}</p>
+          <div class="hero-ctas">
+            <a href="/#collection" class="btn btn-gold btn-lg" data-link>${esc(t('hero2.cta'))} <span class="arrow">→</span></a>
+            <a href="/commande" class="btn btn-glass btn-lg" data-link>${esc(t('hero2.cta2'))}</a>
           </div>
-          <div class="hero-visual" aria-hidden="true">
-            ${a ? `<img class="hv hv-1" src="${esc(a.images[0])}" alt="">` : ''}
-            ${b ? `<img class="hv hv-2" src="${esc(b.images[0])}" alt="">` : ''}
-            <div class="hero-tag"><span class="dot">${I.nfc}</span><span><b>${esc(t('hero.tag1'))}</b>${esc(t('hero.tag2'))}</span></div>
-          </div>
+        </div>
+        <div class="stage" aria-hidden="true">
+          <div class="halo"></div>
+          <div class="float float-bracelet" data-par="-0.06"><img src="/images/products/hero-bracelet.svg" alt="" fetchpriority="high" width="1000" height="1000"></div>
+          <div class="float float-card" data-par="0.1"><img src="/images/products/hero-card.svg" alt="" fetchpriority="high" width="1000" height="1000"></div>
+        </div>
+        <div class="container hero-meta">
+          <span class="hm-hide">${I.truck} ${esc(t('hero.t1'))}</span>
+          <a href="/#marquee" data-link class="scroll-cue" aria-label="${esc(t('hero2.scroll'))}"></a>
+          <span class="hm-hide">${I.cash} ${esc(t('hero.t2'))}</span>
         </div>
       </section>
 
-      <section class="block alt" id="produits">
+      <div class="marquee" id="marquee" aria-hidden="true"><div class="marquee-track">${mq}${mq}</div></div>
+
+      <section class="collection sec" id="collection">
         <div class="container">
-          <div class="section-head center">
-            <span class="eyebrow">${esc(t('products.eyebrow'))}</span>
-            <h2>${esc(t('products.title'))}</h2>
-            <div class="gold-rule"></div>
+          <div class="sec-head">
+            <div class="rv">
+              <span class="kicker">${esc(t('collection.kicker'))}</span>
+              <h2 class="h-lg" style="color:#fff;max-width:760px">${esc(t('collection.title'))}</h2>
+            </div>
+            <p class="lead rv d1" style="max-width:380px">${esc(t('collection.lead'))}</p>
           </div>
-          <div class="products products-2">${P.map(productCard).join('')}</div>
-          <div class="delivery-banner">${I.truck}<span><b>${esc(t('order.delivery'))} : ${deliveryLine()}</b> — <bdi dir="ltr">${esc(store.deliveryNote)}</bdi></span></div>
+          <div class="tiles">${P.map((p, i) => productTile(p, i)).join('')}</div>
+          <div class="delivery-strip rv">${I.truck}<span><b>${esc(t('order.delivery'))} : ${deliveryLine()}</b> — <bdi dir="ltr">${esc(store.deliveryNote)}</bdi></span></div>
         </div>
       </section>
 
-      <section class="block" id="comment">
+      <section class="statement sec" id="comment">
         <div class="container">
-          <div class="section-head center">
-            <span class="eyebrow">${esc(t('how.eyebrow'))}</span>
-            <h2>${esc(t('how.title'))}</h2>
-            <p>${esc(t('how.sub'))}</p>
-            <div class="gold-rule"></div>
-          </div>
+          <span class="kicker rv">${esc(t('statement.kicker'))}</span>
+          <p class="big" id="bigText" style="margin-top:.4em">${t('statement.lines').map((l, i, a) => `<span class="${i === a.length - 1 ? 'g' : ''}">${esc(l)}</span>`).join('')}</p>
           <div class="steps">
-            ${t('how.s').map(([h, p], i) => `<div class="step" data-n="0${i + 1}"><div class="ic">${I[['bag', 'edit', 'phone', 'nfc'][i]]}</div><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('')}
+            ${t('how.s').map(([h, p], i) => `<div class="step rv d${i + 1}"><span class="n">0${i + 1}</span><div class="ic">${I[['bag', 'edit', 'phone', 'nfc'][i]]}</div><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('')}
           </div>
         </div>
       </section>
 
-      <section class="block alt">
+      <section class="why sec">
         <div class="container">
-          <div class="section-head center">
-            <span class="eyebrow">${esc(t('why.eyebrow'))}</span>
-            <h2>${esc(t('why.title'))}</h2>
-            <div class="gold-rule"></div>
-          </div>
-          <div class="features">
-            ${t('why.f').map(([h, p], i) => `<div class="feature"><div class="ic">${I[['star', 'phone', 'cash', 'truck'][i]]}</div><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('')}
+          <div class="sec-head center rv"><span class="kicker">${esc(B.kicker)}</span><h2 class="h-lg">${esc(B.title)}</h2></div>
+          <div class="bento">
+            <div class="cell feature-lg rv"><span class="glow"></span><span class="ic">${I.cash}</span><h3>${esc(B.big[0])}</h3><p>${esc(B.big[1])}</p></div>
+            <div class="cell rv d1"><span class="ic">${I.phone}</span><h3>${esc(B.a[0])}</h3><p>${esc(B.a[1])}</p></div>
+            <div class="cell rv d2"><span class="ic">${I.truck}</span><h3>${esc(B.b[0])}</h3><p>${esc(B.b[1])}</p></div>
+            <div class="cell gold wide rv d3"><span class="ic">${I.chat}</span><h3>${esc(B.c[0])}</h3><p>${esc(B.c[1])}</p></div>
           </div>
         </div>
       </section>
 
-      <section class="block" id="contact">
-        <div class="container contact">
-          <div class="contact-card">
-            <span class="eyebrow">${esc(t('contact.eyebrow'))}</span>
-            <h2>${esc(t('contact.title'))}</h2>
-            <p>${esc(t('contact.text'))}</p>
-            <ul class="contact-list">
-              <li><span class="ic">${I.chat}</span><span>WhatsApp<br><a href="${waLink(store.whatsapp, t('contact.waMsg'))}" target="_blank" rel="noopener">${ltr(fmtPhone(store.whatsapp))}</a></span></li>
-            </ul>
+      <section class="cta-final sec grain" id="contact">
+        <div class="container">
+          <span class="kicker rv">WEBYA NFC</span>
+          <h2 class="h-xl rv d1">${esc(t('cta.title'))}</h2>
+          <p class="lead rv d2" style="margin:0 auto">${esc(t('cta.text'))}</p>
+          <div class="row rv d3">
+            <a href="/commande" class="btn btn-gold btn-lg" data-link>${esc(t('nav.order'))} <span class="arrow">→</span></a>
+            <a href="${waLink(store.whatsapp, t('contact.waMsg'))}" class="btn btn-whatsapp btn-lg" target="_blank" rel="noopener">${icon('chat', 18)} WhatsApp</a>
           </div>
-          <div class="contact-side">
-            <span class="eyebrow">${esc(t('contact.ready'))}</span>
-            <h2 dir="ltr" style="text-align:start">WE MAKE IT SIMPLE.</h2>
-            <p style="color:var(--muted)">${esc(t('contact.readyText'))}</p>
-            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
-              <a href="/commande" class="btn btn-primary" data-link>${esc(t('nav.order'))}</a>
-              <a href="${waLink(store.whatsapp, t('contact.waMsg'))}" class="btn btn-whatsapp" target="_blank" rel="noopener">${icon('chat', 18)} ${esc(t('contact.wa'))}</a>
-            </div>
-          </div>
+          <p class="wa-line rv d4">${esc(t('cta.or'))} <a href="${waLink(store.whatsapp, t('contact.waMsg'))}" target="_blank" rel="noopener">${ltr(fmtPhone(store.whatsapp))}</a></p>
         </div>
       </section>`;
+    bindTiles();
+    bindStatement();
+    bindParallax();
   }
 
   function renderProduct(slug) {
@@ -209,55 +214,116 @@
     document.title = `${tr(p.name)} — WEBYA NFC`;
     const images = p.images.length ? p.images : ['/images/logo.svg'];
     let cur = 0;
-    const startQty = Math.max(1, getQty()[p.id] || 1);
+    const others = store.products.filter(x => x.id !== p.id);
 
     app.innerHTML = `
-      <div class="container">
-        <div class="crumbs-light"><a href="/#produits" data-link>${esc(t('product.back'))}</a></div>
-        <div class="pdp">
-          <div>
-            <div class="gallery-main">
-              <img id="mainImg" src="${esc(images[0])}" alt="${esc(tr(p.name))}">
-              ${images.length > 1 ? `<button class="gallery-nav prev" aria-label="‹">${I.left}</button><button class="gallery-nav next" aria-label="›">${I.right}</button>` : ''}
-            </div>
-            ${images.length > 1 ? `<div class="thumbs">${images.map((src, i) => `<button data-i="${i}" class="${i === 0 ? 'active' : ''}" aria-label="${i + 1}"><img src="${esc(src)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
-          </div>
-          <div class="pdp-info">
-            <span class="eyebrow" dir="ltr">WEBYA NFC</span>
-            <h1>${esc(tr(p.name))}</h1>
-            <div class="pdp-price">${money(p.price)}</div>
-            <p class="pdp-desc">${esc(tr(p.description))}</p>
-            <div class="opt"><div class="opt-label">${esc(t('products.color'))} : <span>${esc(tr(p.color))}</span></div>
-              <div class="color-opts"><span class="color-opt active" style="background:${esc(p.colorHex)}" title="${esc(tr(p.color))}"></span></div></div>
-            <div class="opt"><div class="opt-label">${esc(t('product.qty'))}</div>
-              <div class="buy-row">
-                <div class="qty"><button type="button" data-q="-1" aria-label="-">−</button><input id="qtyIn" type="number" min="1" max="${MAX_QTY}" value="${startQty}" aria-label="${esc(t('product.qty'))}"><button type="button" data-q="1" aria-label="+">+</button></div>
-                <button class="btn btn-gold" id="orderBtn">${esc(t('product.order'))}</button>
+      <section class="pdp-wrap dark">
+        <div class="container">
+          <div class="crumbs-light"><a href="/#collection" data-link>${esc(t('product.back'))}</a></div>
+          <div class="pdp">
+            <div class="gallery">
+              <div class="gallery-main">
+                <img id="mainImg" src="${esc(images[0])}" alt="${esc(tr(p.name))}" width="1000" height="1000" fetchpriority="high">
+                ${images.length > 1 ? `<button class="gallery-nav prev" aria-label="‹">${I.left}</button><button class="gallery-nav next" aria-label="›">${I.right}</button><div class="dots">${images.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}</div>` : ''}
               </div>
+              ${images.length > 1 ? `<div class="thumbs">${images.map((src, i) => `<button data-i="${i}" class="${i === 0 ? 'active' : ''}" aria-label="${i + 1}"><img src="${esc(src)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
             </div>
-            <div class="delivery-box"><b>${esc(t('product.deliveryLabel'))} : ${deliveryLine()}</b>${deliveryNote()}</div>
-            <div class="perks">${t('product.perks').map((txt, i) => `<div>${I[['truck', 'cash', 'chat', 'shield'][i]]} ${esc(txt)}</div>`).join('')}</div>
+            <div class="pdp-info">
+              <span class="kicker">${esc(t('collection.edition'))}</span>
+              <h1>${esc(tr(p.name))}</h1>
+              <div class="pdp-price"><span class="gold-text">${money(p.price)}</span></div>
+              <p class="pdp-desc">${esc(tr(p.description))}</p>
+              <div class="spec">
+                <div><small>${esc(t('pdp.color'))}</small><b><span class="sw" style="background:${esc(p.colorHex)}"></span>${esc(tr(p.color))}</b></div>
+                <div><small>${esc(t('pdp.tech'))}</small><b dir="ltr">${esc(t('pdp.techVal'))}</b></div>
+              </div>
+              <div class="buy" id="buyRow">
+                <div class="qty"><button type="button" data-q="-1" aria-label="-">−</button><input id="qtyIn" type="number" min="1" max="${MAX_QTY}" value="1" aria-label="${esc(t('product.qty'))}"><button type="button" data-q="1" aria-label="+">+</button></div>
+                <button class="btn btn-gold btn-lg" id="orderBtn">${esc(t('product.order'))} <span class="arrow">→</span></button>
+              </div>
+              <div class="delivery-box"><b>${esc(t('product.deliveryLabel'))} : ${deliveryLine()}</b>${deliveryNote()}</div>
+              <div class="perks">${t('product.perks').map((txt, i) => `<div>${I[['truck', 'cash', 'chat', 'shield'][i]]} ${esc(txt)}</div>`).join('')}</div>
+            </div>
           </div>
         </div>
-      </div>`;
+      </section>
+      ${others.length ? `<section class="also"><div class="container"><div class="sec-head rv"><div><span class="kicker">WEBYA NFC</span><h2 class="h-lg" style="color:#fff">${esc(t('pdp.also'))}</h2></div></div><div class="tiles">${others.map((o, i) => productTile(o, i)).join('')}</div></div></section>` : ''}
+      <div class="sticky-buy" id="stickyBuy"><div><b>${esc(tr(p.name))}</b><br><span class="gold-text" style="font-weight:700">${money(p.price)}</span></div><button class="btn btn-gold btn-sm" id="stickyOrder">${esc(t('product.order'))}</button></div>`;
 
+    const main = $('#mainImg');
     const setImg = (i) => {
       cur = (i + images.length) % images.length;
-      $('#mainImg').src = images[cur];
+      main.classList.add('swap');
+      setTimeout(() => { main.src = images[cur]; main.onload = () => main.classList.remove('swap'); if (main.complete) main.classList.remove('swap'); }, 180);
       $$('.thumbs button').forEach((b, j) => b.classList.toggle('active', j === cur));
+      $$('.dots i').forEach((d, j) => d.classList.toggle('on', j === cur));
     };
     $$('.thumbs button').forEach(b => b.addEventListener('click', () => setImg(+b.dataset.i)));
     $('.gallery-nav.prev')?.addEventListener('click', () => setImg(cur - 1));
     $('.gallery-nav.next')?.addEventListener('click', () => setImg(cur + 1));
+    // Swipe on touch screens
+    let x0 = null;
+    $('.gallery-main').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+    $('.gallery-main').addEventListener('touchend', e => {
+      if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 40) setImg(cur + ((dx < 0) !== (lang === 'ar') ? 1 : -1));
+    });
     const qtyIn = $('#qtyIn');
     const clamp = (v) => Math.max(1, Math.min(MAX_QTY, Math.floor(Number(v) || 1)));
     $$('[data-q]').forEach(b => b.addEventListener('click', () => { qtyIn.value = clamp(+qtyIn.value + +b.dataset.q); }));
     qtyIn.addEventListener('change', () => { qtyIn.value = clamp(qtyIn.value); });
-    $('#orderBtn').addEventListener('click', () => {
-      const q = getQty(); q[p.id] = clamp(qtyIn.value); setQty(q);
-      navigate('/commande');
+    const go = () => { const q = getQty(); q[p.id] = clamp(qtyIn.value); setQty(q); navigate('/commande'); };
+    $('#orderBtn').addEventListener('click', go);
+    $('#stickyOrder').addEventListener('click', go);
+    // Mobile sticky buy bar when the main button is off-screen
+    const sticky = $('#stickyBuy');
+    observe(new IntersectionObserver(([en]) => { const on = !en.isIntersecting && en.boundingClientRect.top < 0; sticky.classList.toggle('show', on); document.body.classList.toggle('sticky-on', on && innerWidth <= 980); }), $('#buyRow'));
+    bindTiles();
+  }
+
+  /* ---------------- Motion helpers ---------------- */
+  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let observers = [];
+  let scrollFns = [];
+  function observe(io, ...els) { els.forEach(el => el && io.observe(el)); observers.push(io); }
+  function resetMotion() { observers.forEach(o => o.disconnect()); observers = []; scrollFns = []; }
+  function bindReveal() {
+    const els = $$('.rv', app);
+    if (REDUCED || !('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('in')); return; }
+    const io = new IntersectionObserver((ents) => ents.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: .08 });
+    observe(io, ...els);
+  }
+  function bindTiles() {
+    $$('[data-quick]', app).forEach(b => b.addEventListener('click', () => quickOrder(b.dataset.quick)));
+    if (!matchMedia('(hover:hover)').matches) return;
+    $$('[data-tile]', app).forEach(tile => tile.addEventListener('pointermove', (e) => {
+      const r = tile.getBoundingClientRect();
+      tile.style.setProperty('--mx', `${e.clientX - r.left}px`); tile.style.setProperty('--my', `${e.clientY - r.top}px`);
+    }));
+  }
+  function bindStatement() {
+    const spans = $$('#bigText span');
+    if (REDUCED) { spans.forEach(s => s.classList.add('lit')); return; }
+    scrollFns.push(() => spans.forEach(s => { s.classList.toggle('lit', s.getBoundingClientRect().top < innerHeight * .72); }));
+  }
+  function bindParallax() {
+    if (REDUCED) return;
+    const els = $$('[data-par]', app);
+    scrollFns.push(() => { const y = scrollY; if (y > innerHeight * 1.2) return; els.forEach(el => { el.style.transform = `translate3d(0, ${y * +el.dataset.par}px, 0)`; }); });
+  }
+  let ticking = false, lastY = 0, forceSolid = false;
+  function onScroll() {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(() => {
+      const y = scrollY, hdr = $('#hdr');
+      hdr.classList.toggle('solid', y > 20 || forceSolid);
+      hdr.classList.toggle('hide', y > 500 && y > lastY && !$('#mobileNav').classList.contains('open'));
+      lastY = y;
+      scrollFns.forEach(f => f());
+      ticking = false;
     });
   }
+  addEventListener('scroll', onScroll, { passive: true });
 
   function renderOrder() {
     document.title = `${t('order.title')} — WEBYA NFC`;
@@ -266,7 +332,7 @@
     const cities = ['Casablanca', 'Rabat', 'Marrakech', 'Fès', 'Tanger', 'Agadir', 'Meknès', 'Oujda', 'Kénitra', 'Tétouan', 'Salé', 'Témara', 'Mohammedia', 'El Jadida', 'Béni Mellal', 'Nador', 'Safi', 'Khouribga', 'Laâyoune', 'Dakhla'];
 
     app.innerHTML = `
-      <div class="page-head"><div class="container"><h1>${esc(t('order.title'))}</h1></div></div>
+      <div class="page-head dark grain" style="position:relative"><div class="container"><span class="kicker">WEBYA NFC</span><h1>${esc(t('order.title'))}</h1></div></div>
       <div class="container cart-layout">
         <form class="checkout-form" id="coForm" novalidate>
           <div class="form-error" id="coErr" role="alert"></div>
@@ -408,8 +474,10 @@
     const wa = $('#waFloat'); wa.href = waLink(store.whatsapp, t('contact.waMsg')); wa.hidden = false;
   }
 
-  $('#menuToggle').addEventListener('click', (e) => {
-    const open = $('#navLinks').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', open);
+  function closeMenu() { $('#mobileNav').classList.remove('open'); $('#menuToggle').setAttribute('aria-expanded', 'false'); document.body.style.overflow = ''; }
+  $('#menuToggle').addEventListener('click', () => {
+    const open = $('#mobileNav').classList.toggle('open');
+    $('#menuToggle').setAttribute('aria-expanded', open); document.body.style.overflow = open ? 'hidden' : '';
   });
 
   applyLang();

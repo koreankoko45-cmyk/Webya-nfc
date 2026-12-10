@@ -1,19 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800">
-  <defs>
-    <radialGradient id="bga" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#f4eefc"/><stop offset="1" stop-color="#d9c9f5"/></radialGradient>
-    <linearGradient id="shinea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient>
-    <filter id="sha" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="24" stdDeviation="22" flood-color="#1a0633" flood-opacity=".35"/></filter>
-  </defs>
-  <rect width="800" height="800" fill="url(#bga)"/>
-      <g transform="translate(400 400) rotate(-8)" filter="url(#sha)">
-        <rect x="-280" y="-176.5" width="560" height="353" rx="26" fill="#121212"/>
-        <rect x="-280" y="-176.5" width="560" height="353" rx="26" fill="url(#shinea)"/>
-        <text x="-236" y="-98.5" font-family="Georgia,serif" font-size="44" font-weight="700" letter-spacing="6" fill="#ffffff">WEBYA</text>
-        <text x="-234" y="-64.5" font-family="Arial,sans-serif" font-size="18" letter-spacing="8" fill="#D4AF37">NFC</text>
-        
-  <g transform="translate(170 0) scale(1.4)" fill="none" stroke="#D4AF37" stroke-width="5" stroke-linecap="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+<defs>
+  <radialGradient id="stagea" cx="50%" cy="42%" r="70%">
+    <stop offset="0" stop-color="#3a1468"/><stop offset=".45" stop-color="#1c0836"/><stop offset="1" stop-color="#08030f"/>
+  </radialGradient>
+  <radialGradient id="floora" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#d4af37" stop-opacity=".28"/><stop offset="1" stop-color="#d4af37" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="golda" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#f6e3a1"/><stop offset=".35" stop-color="#d4af37"/><stop offset=".7" stop-color="#a8831f"/><stop offset="1" stop-color="#f0d27a"/>
+  </linearGradient>
+  <linearGradient id="mattea" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#2a2a30"/><stop offset=".5" stop-color="#121216"/><stop offset="1" stop-color="#050507"/>
+  </linearGradient>
+  <linearGradient id="sheena" x1="0" y1="0" x2="1" y2=".6">
+    <stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/>
+  </linearGradient>
+  <linearGradient id="banda" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#3a3a42"/><stop offset=".35" stop-color="#17171b"/><stop offset="1" stop-color="#060608"/>
+  </linearGradient>
+  <filter id="sha" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="40" stdDeviation="34" flood-color="#000" flood-opacity=".6"/></filter>
+  <filter id="glowa" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="40"/></filter>
+</defs>
+  <rect width="1000" height="1000" fill="url(#stagea)"/>
+  <circle cx="500" cy="430" r="300" fill="#7b3fe4" opacity=".22" filter="url(#glowa)"/>
+  <ellipse cx="500" cy="800" rx="360" ry="60" fill="url(#floora)"/><g transform="translate(500 470) rotate(-10)" filter="url(#sha)">
+  <rect x="-300" y="-189" width="600" height="378" rx="30" fill="url(#mattea)"/>
+  <rect x="-300" y="-189" width="600" height="378" rx="30" fill="url(#sheena)"/>
+  <rect x="-298.5" y="-187.5" width="597" height="375" rx="29" fill="none" stroke="url(#golda)" stroke-opacity=".55" stroke-width="2"/>
+  <text x="-250" y="-101" font-family="Helvetica,Arial,sans-serif" font-size="46" font-weight="800" letter-spacing="10" fill="url(#golda)">WEBYA</text>
+  <text x="-248" y="-65" font-family="Helvetica,Arial,sans-serif" font-size="17" letter-spacing="9" fill="#c9bde6" opacity=".8">NFC</text>
+  
+  <g transform="translate(180 0) scale(1.5)" fill="none" stroke="url(#golda)" stroke-width="5" stroke-linecap="round">
     <path d="M0 -14 a20 20 0 0 1 0 28"/><path d="M12 -26 a36 36 0 0 1 0 52"/><path d="M24 -38 a52 52 0 0 1 0 76"/>
   </g>
-        <line x1="-236" y1="106.5" x2="-60" y2="106.5" stroke="#D4AF37" stroke-width="3"/>
-        <text x="-236" y="138.5" font-family="Arial,sans-serif" font-size="20" letter-spacing="3" fill="#ffffff" opacity=".85">YOUR NAME</text>
-      </g></svg>
+  <text x="-250" y="143" font-family="Helvetica,Arial,sans-serif" font-size="15" letter-spacing="6" fill="#c9bde6" opacity=".7">WE MAKE IT SIMPLE.</text></g></svg>
