@@ -1,0 +1,21 @@
+{
+  "name": "webya-nfc",
+  "version": "1.0.0",
+  "description": "WEBYA NFC — e-commerce store for NFC cards and bracelets (WhatsApp ordering)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "gen-images": "node scripts/gen-images.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^4.22.3",
+    "express-session": "^1.19.0",
+    "multer": "^2.5.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}

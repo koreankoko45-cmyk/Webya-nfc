@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin — WEBYA NFC</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Cairo:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body class="admin">
+  <!-- Login -->
+  <div id="loginView" class="login-wrap" hidden>
+    <form id="loginForm" class="login-card">
+      <img src="/images/logo.svg" alt="" width="56" height="56">
+      <h1>WEBYA NFC Admin</h1>
+      <p class="muted">Connectez-vous pour gérer votre boutique.</p>
+      <div class="form-error" id="loginErr" role="alert"></div>
+      <div class="field"><label for="lu">Nom d'utilisateur</label><input class="input" id="lu" name="username" autocomplete="username" required></div>
+      <div class="field"><label for="lp">Mot de passe</label><input class="input" id="lp" name="password" type="password" autocomplete="current-password" required></div>
+      <button class="btn btn-primary btn-block" type="submit">Se connecter</button>
+      <p class="muted small"><a href="/" class="link">← Retour à la boutique</a></p>
+    </form>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashView" class="dash" hidden>
+    <aside class="side">
+      <a href="/" class="logo" target="_blank" rel="noopener"><img src="/images/logo.svg" alt="" width="36" height="36"><span>WEBYA NFC<small>ADMIN</small></span></a>
+      <nav class="side-nav" id="sideNav">
+        <button data-tab="orders" class="active">Commandes <span class="pill" id="newOrdersPill" hidden></span></button>
+        <button data-tab="products">Produits (prix &amp; photos)</button>
+        <button data-tab="whatsapp">Numéro WhatsApp</button>
+        <button data-tab="security">Sécurité</button>
+      </nav>
+      <div class="side-foot">
+        <span class="muted small" id="whoami"></span>
+        <button class="btn btn-outline btn-sm btn-block" id="logoutBtn">Déconnexion</button>
+      </div>
+    </aside>
+    <main class="main" id="main"></main>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head"><h2 id="modalTitle"></h2><button class="icon-btn" data-close aria-label="Fermer">✕</button></div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

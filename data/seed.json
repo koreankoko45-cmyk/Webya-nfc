@@ -1,0 +1,34 @@
+{
+  "settings": {
+    "whatsappNumbers": ["0612455022", "0772711685"],
+    "activeWhatsapp": "0612455022"
+  },
+  "products": [
+    {
+      "id": "nfc-bracelet",
+      "slug": "bracelet-nfc",
+      "name": { "fr": "Bracelet NFC", "ar": "براسليه NFC" },
+      "color": { "fr": "Noir simple", "ar": "كحل سادة" },
+      "colorHex": "#18181b",
+      "description": {
+        "fr": "Bracelet NFC noir, simple et élégant. Approchez votre poignet d'un smartphone et vos informations s'ouvrent instantanément — sans application. Confortable, résistant à l'eau, parfait pour tous les jours.",
+        "ar": "براسليه NFC كحل، بسيط وأنيق. قرّب يدك من التليفون وغادي تتحل المعلومات ديالك ديريكت — بلا حتى شي تطبيق. مريح، ما كيتأثرش بالما، ومزيان للاستعمال اليومي."
+      },
+      "price": 200,
+      "images": ["/images/products/bracelet-black-front.svg", "/images/products/bracelet-black-side.svg", "/images/products/bracelet-black-tap.svg"]
+    },
+    {
+      "id": "nfc-card",
+      "slug": "carte-nfc",
+      "name": { "fr": "Carte NFC", "ar": "كارط NFC" },
+      "color": { "fr": "Noir", "ar": "كحل" },
+      "colorHex": "#121212",
+      "description": {
+        "fr": "Carte NFC noire au design premium. Un simple contact avec un smartphone suffit pour partager votre contact, vos réseaux sociaux ou votre site web — sans application.",
+        "ar": "كارط NFC كحلة بديزاين راقي. غير قرّبها من التليفون وتبارطاجي النمرة ديالك، الحسابات ديالك فالسوشيال ميديا ولا السيت ديالك — بلا حتى شي تطبيق."
+      },
+      "price": 200,
+      "images": ["/images/products/card-black-front.svg", "/images/products/card-black-back.svg", "/images/products/card-black-tap.svg"]
+    }
+  ]
+}
