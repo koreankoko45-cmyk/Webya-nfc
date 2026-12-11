@@ -11,7 +11,9 @@ const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
 // Vercel (and similar serverless hosts) only allow writing to /tmp, and /tmp is
 // wiped whenever an instance is recycled. Locally / on a VPS we keep using ./data.
-const ON_VERCEL = !!process.env.VERCEL;
+// Detect Vercel / serverless even when Vercel's system variables are not exposed at runtime.
+const ON_VERCEL = !!(process.env.VERCEL || process.env.VERCEL_ENV || process.env.VERCEL_URL ||
+  process.env.AWS_LAMBDA_FUNCTION_NAME || __dirname.startsWith('/var/task'));
 const DATA_DIR = process.env.DATA_DIR || (ON_VERCEL ? path.join(os.tmpdir(), 'webya-nfc', 'data') : path.join(ROOT, 'data'));
 const UPLOAD_DIR = process.env.UPLOAD_DIR || (ON_VERCEL ? path.join(os.tmpdir(), 'webya-nfc', 'uploads') : path.join(ROOT, 'uploads'));
 const DB_FILE = path.join(DATA_DIR, 'db.json');
@@ -86,20 +88,17 @@ let adminAccount = null;
     console.log('================================================================\n');
   }
   adminAccount = { username, hash: bcrypt.hashSync(password, 12) };
-  if (ON_VERCEL) {
-    // Each serverless instance hashes with its own salt, so give the login cookie a tag
-    // that every instance computes identically from the same ADMIN_PASSWORD.
-    adminAccount.tag = crypto.createHash('sha256').update(`webya-nfc-pw|${username}|${password}`).digest('hex').slice(0, 16);
-  } else {
-    tryWrite(ADMIN_FILE, JSON.stringify(adminAccount), 0o600);
-  }
+  // Each server instance hashes with its own random salt, so the login cookie gets a tag
+  // that every instance computes identically from the same username + password.
+  adminAccount.tag = crypto.createHash('sha256').update(`webya-nfc-pw|${username}|${password}`).digest('hex').slice(0, 16);
+  if (!ON_VERCEL) tryWrite(ADMIN_FILE, JSON.stringify(adminAccount), 0o600);
 })();
 const readAdmin = () => adminAccount;
 
 // Secret used to sign the admin login cookie. It must be identical on every
-// serverless instance, so on Vercel it comes from SESSION_SECRET (or is derived from ADMIN_PASSWORD).
+// server instance, so it comes from SESSION_SECRET, or is derived from ADMIN_PASSWORD.
 let sessionSecret = process.env.SESSION_SECRET;
-if (!sessionSecret && process.env.ADMIN_PASSWORD && ON_VERCEL) {
+if (!sessionSecret && process.env.ADMIN_PASSWORD) {
   sessionSecret = crypto.createHash('sha256').update(`webya-nfc-session|${process.env.ADMIN_PASSWORD}`).digest('hex');
 }
 if (!sessionSecret) {
@@ -286,6 +285,8 @@ app.post('/api/admin/login', async (req, res) => {
   res.json({ ok: true, username: admin.username });
 });
 app.post('/api/admin/logout', (req, res) => { setAuthCookie(res, '', 0); res.json({ ok: true }); });
+
+app.use('/api/admin', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 
 function requireAdmin(req, res, next) {
   const user = readToken(req);

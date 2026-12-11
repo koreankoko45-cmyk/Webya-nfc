@@ -43,8 +43,9 @@
     const err = $('#loginErr'); err.classList.remove('show');
     try {
       const out = await api('/login', { method: 'POST', body: { username: $('#lu').value, password: $('#lp').value } });
-      e.target.reset(); showDash(out.username);
-    } catch (ex) { err.textContent = ex.message; err.classList.add('show'); }
+      e.target.reset();
+      await showDash(out.username);
+    } catch (ex) { showLogin(); err.textContent = ex.message; err.classList.add('show'); }
   });
   $('#logoutBtn').addEventListener('click', async () => { await api('/logout', { method: 'POST' }).catch(() => {}); showLogin(); });
 
