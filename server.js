@@ -272,14 +272,27 @@ app.use('/api/admin', (req, res, next) => {
 });
 
 const loginHits = new Map();
+const LOGIN_MAX_FAILS = 10;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 app.post('/api/admin/login', async (req, res) => {
-  if (rateLimit(loginHits, req.ip, 8, 15 * 60 * 1000)) return res.status(429).json({ error: 'Trop de tentatives. Réessayez dans 15 minutes.' });
+  // Only failed attempts count, and attempts made while blocked do not extend the block.
+  const now = Date.now();
+  const fails = (loginHits.get(req.ip) || []).filter(t => now - t < LOGIN_WINDOW_MS);
+  loginHits.set(req.ip, fails);
+  if (fails.length >= LOGIN_MAX_FAILS) {
+    const mins = Math.max(1, Math.ceil((fails[0] + LOGIN_WINDOW_MS - now) / 60000));
+    return res.status(429).json({ error: `Trop de tentatives. Réessayez dans ${mins} minute${mins > 1 ? 's' : ''}.` });
+  }
   const { username, password } = req.body || {};
   const admin = readAdmin();
   if (!admin) return res.status(503).json({ error: "Connexion admin désactivée : ajoutez la variable ADMIN_PASSWORD dans les réglages de l'hébergeur (Vercel > Settings > Environment Variables), puis redéployez." });
   const ok = typeof username === 'string' && typeof password === 'string' &&
     username === admin.username && await bcrypt.compare(password, admin.hash);
-  if (!ok) return res.status(401).json({ error: "Nom d'utilisateur ou mot de passe incorrect." });
+  if (!ok) {
+    fails.push(now);
+    const left = LOGIN_MAX_FAILS - fails.length;
+    return res.status(401).json({ error: `Nom d'utilisateur ou mot de passe incorrect.${left > 0 && left <= 3 ? ` Encore ${left} essai${left > 1 ? 's' : ''} avant un blocage de 15 minutes.` : ''}` });
+  }
   loginHits.delete(req.ip);
   setAuthCookie(res, makeToken(admin.username), SESSION_MS);
   res.json({ ok: true, username: admin.username });

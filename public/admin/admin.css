@@ -86,3 +86,6 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
 
 .modal .icon-btn{color:var(--ink);border-color:var(--line);background:#fff}
 .side .lang-switch{display:none}
+
+.show-pw{display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer;text-align:left}
+.show-pw input{width:16px;height:16px;accent-color:var(--violet-600,#7b3fe4)}

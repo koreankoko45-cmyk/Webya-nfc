@@ -51,7 +51,8 @@
     closeModal();
     const dash = $('#dashView'); if (dash) dash.remove();
     main = null; D = null; tab = 'orders';
-    $('#loginView').hidden = false; $('#lu').focus();
+    $('#lp').value = ''; $('#lp').type = 'password'; $('#showPw').checked = false;
+    $('#loginView').hidden = false;
   }
   // Logged in (server-confirmed): build the dashboard.
   function mountDash() {
@@ -69,6 +70,15 @@
     $('#whoami').textContent = `Connecté : ${username}`;
     updatePill(); go(tab);
   }
+  // Stop the browser from pre-filling an old saved password: the fields stay read-only
+  // (browsers skip read-only fields) until the person focuses them, and start empty.
+  ['#lu', '#lp'].forEach(sel => {
+    const el = $(sel); el.value = '';
+    const unlock = () => el.removeAttribute('readonly');
+    el.addEventListener('focus', unlock); el.addEventListener('pointerdown', unlock);
+  });
+  $('#showPw').addEventListener('change', (e) => { $('#lp').type = e.target.checked ? 'text' : 'password'; });
+
   $('#loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = $('#loginErr'); err.classList.remove('show');
