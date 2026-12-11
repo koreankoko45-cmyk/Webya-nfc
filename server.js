@@ -287,6 +287,8 @@ app.post('/api/admin/login', async (req, res) => {
 app.post('/api/admin/logout', (req, res) => { setAuthCookie(res, '', 0); res.json({ ok: true }); });
 
 app.use('/api/admin', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+// Every /api/admin route except login/logout requires a valid login, including any route added later.
+app.use('/api/admin', (req, res, next) => (req.path === '/login' || req.path === '/logout') ? next() : requireAdmin(req, res, next));
 
 function requireAdmin(req, res, next) {
   const user = readToken(req);

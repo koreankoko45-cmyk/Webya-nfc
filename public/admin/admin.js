@@ -6,7 +6,21 @@
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const mad = (n) => `${Number(n).toLocaleString('fr-MA', { maximumFractionDigits: 2 })} MAD`;
   const date = (d) => new Date(d).toLocaleString('fr-MA', { dateStyle: 'medium', timeStyle: 'short' });
-  const main = $('#main');
+  let main = null; // created only after login
+  const DASH_HTML = `<aside class="side">
+      <a href="/" class="logo" target="_blank" rel="noopener"><img src="/images/logo.svg" alt="" width="36" height="36"><span>WEBYA NFC<small>ADMIN</small></span></a>
+      <nav class="side-nav" id="sideNav">
+        <button data-tab="orders" class="active">Commandes <span class="pill" id="newOrdersPill" hidden></span></button>
+        <button data-tab="products">Produits (prix &amp; photos)</button>
+        <button data-tab="whatsapp">Numéro WhatsApp</button>
+        <button data-tab="security">Sécurité</button>
+      </nav>
+      <div class="side-foot">
+        <span class="muted small" id="whoami"></span>
+        <button class="btn btn-outline btn-sm btn-block" id="logoutBtn">Déconnexion</button>
+      </div>
+    </aside>
+    <main class="main" id="main"></main>`;
 
   let D = null;
   let tab = 'orders';
@@ -32,11 +46,28 @@
   }
 
   /* ---------------- Connexion ---------------- */
-  function showLogin() { $('#dashView').hidden = true; $('#loginView').hidden = false; closeModal(); $('#lu').focus(); }
+  // Logged out: destroy the dashboard and every piece of loaded data.
+  function showLogin() {
+    closeModal();
+    const dash = $('#dashView'); if (dash) dash.remove();
+    main = null; D = null; tab = 'orders';
+    $('#loginView').hidden = false; $('#lu').focus();
+  }
+  // Logged in (server-confirmed): build the dashboard.
+  function mountDash() {
+    if ($('#dashView')) return;
+    const dash = document.createElement('div');
+    dash.id = 'dashView'; dash.className = 'dash'; dash.innerHTML = DASH_HTML;
+    $('#loginView').after(dash);
+    main = $('#main');
+    $('#sideNav').addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) go(b.dataset.tab); });
+    $('#logoutBtn').addEventListener('click', async () => { await api('/logout', { method: 'POST' }).catch(() => {}); showLogin(); });
+  }
   async function showDash(username) {
-    $('#loginView').hidden = true; $('#dashView').hidden = false;
+    await refresh(); // throws (and returns to the login form) if the server refuses
+    $('#loginView').hidden = true; mountDash();
     $('#whoami').textContent = `Connecté : ${username}`;
-    await refresh(); go(tab);
+    updatePill(); go(tab);
   }
   $('#loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -47,16 +78,19 @@
       await showDash(out.username);
     } catch (ex) { showLogin(); err.textContent = ex.message; err.classList.add('show'); }
   });
-  $('#logoutBtn').addEventListener('click', async () => { await api('/logout', { method: 'POST' }).catch(() => {}); showLogin(); });
 
   async function refresh() {
     D = await api('/data');
+    updatePill();
+  }
+  function updatePill() {
+    const pill = $('#newOrdersPill'); if (!pill || !D) return;
     const n = D.orders.filter(o => o.status === 'new').length;
-    const pill = $('#newOrdersPill'); pill.textContent = n; pill.hidden = !n;
+    pill.textContent = n; pill.hidden = !n;
   }
 
-  $('#sideNav').addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) go(b.dataset.tab); });
   function go(name) {
+    if (!main || !D) return showLogin();
     tab = name;
     $$('#sideNav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     ({ orders, products, whatsapp, security }[name])();

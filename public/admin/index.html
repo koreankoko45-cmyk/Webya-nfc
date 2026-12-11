@@ -27,23 +27,7 @@
     </form>
   </div>
 
-  <!-- Dashboard -->
-  <div id="dashView" class="dash" hidden>
-    <aside class="side">
-      <a href="/" class="logo" target="_blank" rel="noopener"><img src="/images/logo.svg" alt="" width="36" height="36"><span>WEBYA NFC<small>ADMIN</small></span></a>
-      <nav class="side-nav" id="sideNav">
-        <button data-tab="orders" class="active">Commandes <span class="pill" id="newOrdersPill" hidden></span></button>
-        <button data-tab="products">Produits (prix &amp; photos)</button>
-        <button data-tab="whatsapp">Numéro WhatsApp</button>
-        <button data-tab="security">Sécurité</button>
-      </nav>
-      <div class="side-foot">
-        <span class="muted small" id="whoami"></span>
-        <button class="btn btn-outline btn-sm btn-block" id="logoutBtn">Déconnexion</button>
-      </div>
-    </aside>
-    <main class="main" id="main"></main>
-  </div>
+  <!-- The dashboard is only built by admin.js after the server confirms the login. -->
 
   <!-- Modal -->
   <div class="modal" id="modal" hidden>

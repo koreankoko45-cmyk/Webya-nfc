@@ -1,3 +1,4 @@
+[hidden]{display:none!important}
 body.admin{background:#f6f3fb}
 .muted{color:var(--muted)} .small{font-size:.85rem}
 .login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(800px 400px at 80% 10%,rgba(123,63,228,.5),transparent 60%),linear-gradient(160deg,var(--purple-950),var(--purple-800))}
