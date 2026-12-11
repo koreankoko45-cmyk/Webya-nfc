@@ -22,7 +22,7 @@ ADMIN_PASSWORD='votre-mot-de-passe' npm start
 ```
 
 - Boutique : http://localhost:3000
-- Admin : http://localhost:3000/admin (utilisateur : `admin`)
+- Admin : http://localhost:3000/admin (utilisateur : `Admin ikram`)
 
 Si vous ne donnez pas de `ADMIN_PASSWORD`, un mot de passe aléatoire est créé et affiché une seule fois dans la console. Vous pouvez le changer ensuite dans **Admin → Sécurité**.
 
@@ -44,7 +44,7 @@ Il faut un hébergement qui fait tourner Node.js, par exemple un VPS, Render ou 
 Le site fonctionne sur Vercel, mais Vercel ne permet pas d'écrire dans les fichiers du projet. Le site enregistre donc ses données dans `/tmp`, ou en mémoire si `/tmp` n'est pas disponible.
 
 **Variables à ajouter** dans Vercel → Settings → Environment Variables, puis faire **Redeploy** :
-- `ADMIN_PASSWORD` : obligatoire pour se connecter à `/admin` (utilisateur `admin`).
+- `ADMIN_PASSWORD` : obligatoire pour se connecter à `/admin` (utilisateur `Admin ikram`).
 - `SESSION_SECRET` : facultatif, une longue chaîne aléatoire.
 
 **Limites sur Vercel** (stockage temporaire) :

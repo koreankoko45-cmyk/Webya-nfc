@@ -70,7 +70,7 @@ let adminAccount = null;
 (() => {
   const saved = tryRead(ADMIN_FILE);
   if (saved) { try { adminAccount = JSON.parse(saved); return; } catch {} }
-  const username = process.env.ADMIN_USER || 'admin';
+  const username = process.env.ADMIN_USER || 'Admin ikram';
   let password = process.env.ADMIN_PASSWORD;
   if (!password) {
     if (ON_VERCEL) {
