@@ -30,7 +30,7 @@ Si vous ne donnez pas de `ADMIN_PASSWORD`, un mot de passe aléatoire est créé
 
 - **Commandes :** voir toutes les commandes, les rechercher, changer leur statut (Nouvelle, Confirmée, Expédiée, Livrée, Annulée) et écrire au client sur WhatsApp.
 - **Produits :** changer le prix et les photos (ajouter, supprimer, changer l'ordre).
-- **Numéro WhatsApp :** choisir le numéro qui reçoit les commandes, 0612455022 ou 0772711685.
+- **Numéro WhatsApp :** choisir le numéro qui reçoit les commandes, 0772711685.
 - **Sécurité :** changer le mot de passe.
 
 ## Hébergement
