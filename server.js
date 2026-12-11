@@ -1,49 +1,82 @@
 'use strict';
 const express = require('express');
-const session = require('express-session');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const crypto = require('crypto');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
-const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
+// Vercel (and similar serverless hosts) only allow writing to /tmp, and /tmp is
+// wiped whenever an instance is recycled. Locally / on a VPS we keep using ./data.
+const ON_VERCEL = !!process.env.VERCEL;
+const DATA_DIR = process.env.DATA_DIR || (ON_VERCEL ? path.join(os.tmpdir(), 'webya-nfc', 'data') : path.join(ROOT, 'data'));
+const UPLOAD_DIR = process.env.UPLOAD_DIR || (ON_VERCEL ? path.join(os.tmpdir(), 'webya-nfc', 'uploads') : path.join(ROOT, 'uploads'));
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const ADMIN_FILE = path.join(DATA_DIR, 'admin.json');
 const SECRET_FILE = path.join(DATA_DIR, '.session-secret');
-const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(ROOT, 'uploads');
-const IS_PROD = process.env.NODE_ENV === 'production';
+const SEED_FILE = path.join(ROOT, 'data', 'seed.json');
+const IS_PROD = process.env.NODE_ENV === 'production' || ON_VERCEL;
 const DELIVERY_NOTE = 'Delivery depends on the city / Livraison selon la ville / التوصيل حسب المدينة';
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+/* ---------------- Storage ----------------
+   JSON file when the disk is writable; otherwise the store keeps running
+   from memory so the site never fails to load. */
+let canWrite = true;
+function tryMkdir(dir) {
+  try { fs.mkdirSync(dir, { recursive: true }); return true; }
+  catch (err) { console.warn(`[storage] cannot create ${dir}: ${err.code || err.message}`); return false; }
+}
+function tryWrite(file, content, mode) {
+  if (!canWrite) return false;
+  try { fs.writeFileSync(file, content, mode ? { mode } : undefined); return true; }
+  catch (err) { canWrite = false; console.warn(`[storage] ${file} not writable (${err.code || err.message}) — using in-memory storage.`); return false; }
+}
+function tryRead(file) {
+  try { return fs.readFileSync(file, 'utf8'); } catch { return null; }
+}
+canWrite = tryMkdir(DATA_DIR);
+tryMkdir(UPLOAD_DIR);
 
-/* ---------------- Storage (JSON file, atomic writes) ---------------- */
-if (!fs.existsSync(DB_FILE)) {
-  const seed = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'seed.json'), 'utf8'));
+function loadDb() {
+  const existing = tryRead(DB_FILE);
+  if (existing) {
+    try { return JSON.parse(existing); } catch { console.warn('[storage] db.json is corrupt — starting from seed.'); }
+  }
+  const seed = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
   seed.orders = [];
   seed.orderCounter = 1000;
-  fs.writeFileSync(DB_FILE, JSON.stringify(seed, null, 2));
+  tryWrite(DB_FILE, JSON.stringify(seed, null, 2));
+  return seed;
 }
-let db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+let db = loadDb();
 let writeChain = Promise.resolve();
 function save() {
+  if (!canWrite) return writeChain;
   const snapshot = JSON.stringify(db, null, 2);
   writeChain = writeChain.then(async () => {
     const tmp = DB_FILE + '.tmp';
     await fs.promises.writeFile(tmp, snapshot);
     await fs.promises.rename(tmp, DB_FILE);
-  }).catch(err => console.error('DB write failed:', err));
+  }).catch(err => { canWrite = false; console.warn('[storage] write failed — continuing in memory:', err.code || err.message); });
   return writeChain;
 }
 
 /* ---------------- Admin account ---------------- */
-if (!fs.existsSync(ADMIN_FILE)) {
+// Priority: saved admin.json (local/VPS) > ADMIN_PASSWORD env var > random password printed once (local only).
+let adminAccount = null;
+(() => {
+  const saved = tryRead(ADMIN_FILE);
+  if (saved) { try { adminAccount = JSON.parse(saved); return; } catch {} }
   const username = process.env.ADMIN_USER || 'admin';
   let password = process.env.ADMIN_PASSWORD;
   if (!password) {
+    if (ON_VERCEL) {
+      console.warn('[admin] ADMIN_PASSWORD is not set — admin login is disabled. Add it in Vercel > Settings > Environment Variables.');
+      return;
+    }
     password = crypto.randomBytes(9).toString('base64url');
     console.log('\n================================================================');
     console.log(' WEBYA NFC — compte admin créé');
@@ -52,14 +85,57 @@ if (!fs.existsSync(ADMIN_FILE)) {
     console.log(' Changez-le après la première connexion (Admin > Sécurité).');
     console.log('================================================================\n');
   }
-  fs.writeFileSync(ADMIN_FILE, JSON.stringify({ username, hash: bcrypt.hashSync(password, 12) }), { mode: 0o600 });
-}
-const readAdmin = () => JSON.parse(fs.readFileSync(ADMIN_FILE, 'utf8'));
+  adminAccount = { username, hash: bcrypt.hashSync(password, 12) };
+  if (ON_VERCEL) {
+    // Each serverless instance hashes with its own salt, so give the login cookie a tag
+    // that every instance computes identically from the same ADMIN_PASSWORD.
+    adminAccount.tag = crypto.createHash('sha256').update(`webya-nfc-pw|${username}|${password}`).digest('hex').slice(0, 16);
+  } else {
+    tryWrite(ADMIN_FILE, JSON.stringify(adminAccount), 0o600);
+  }
+})();
+const readAdmin = () => adminAccount;
 
+// Secret used to sign the admin login cookie. It must be identical on every
+// serverless instance, so on Vercel it comes from SESSION_SECRET (or is derived from ADMIN_PASSWORD).
 let sessionSecret = process.env.SESSION_SECRET;
+if (!sessionSecret && process.env.ADMIN_PASSWORD && ON_VERCEL) {
+  sessionSecret = crypto.createHash('sha256').update(`webya-nfc-session|${process.env.ADMIN_PASSWORD}`).digest('hex');
+}
 if (!sessionSecret) {
-  if (!fs.existsSync(SECRET_FILE)) fs.writeFileSync(SECRET_FILE, crypto.randomBytes(48).toString('hex'), { mode: 0o600 });
-  sessionSecret = fs.readFileSync(SECRET_FILE, 'utf8').trim();
+  sessionSecret = (tryRead(SECRET_FILE) || '').trim();
+  if (!sessionSecret) {
+    sessionSecret = crypto.randomBytes(48).toString('hex');
+    tryWrite(SECRET_FILE, sessionSecret, 0o600);
+  }
+}
+
+/* ---------------- Admin login cookie (stateless, signed) ---------------- */
+const COOKIE = 'webya_admin';
+const SESSION_MS = 1000 * 60 * 60 * 8;
+const b64 = (s) => Buffer.from(s).toString('base64url');
+const sign = (data) => crypto.createHmac('sha256', sessionSecret).update(data).digest('base64url');
+// Tied to the current password hash, so changing the password logs out every device.
+const pwTag = () => (!adminAccount ? '' : adminAccount.tag || crypto.createHash('sha256').update(adminAccount.hash).digest('hex').slice(0, 16));
+function makeToken(username) {
+  const data = b64(JSON.stringify({ u: username, exp: Date.now() + SESSION_MS, v: pwTag() }));
+  return `${data}.${sign(data)}`;
+}
+function readToken(req) {
+  const raw = (req.headers.cookie || '').split(/;\s*/).find(c => c.startsWith(`${COOKIE}=`));
+  if (!raw || !adminAccount) return null;
+  const [data, sig] = decodeURIComponent(raw.slice(COOKIE.length + 1)).split('.');
+  if (!data || !sig) return null;
+  const expected = sign(data);
+  if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  try {
+    const p = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
+    if (p.exp < Date.now() || p.v !== pwTag() || p.u !== adminAccount.username) return null;
+    return { username: p.u };
+  } catch { return null; }
+}
+function setAuthCookie(res, token, maxAgeMs) {
+  res.setHeader('Set-Cookie', `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${Math.floor(maxAgeMs / 1000)}${IS_PROD ? '; Secure' : ''}`);
 }
 
 /* ---------------- Helpers ---------------- */
@@ -111,10 +187,6 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: '100kb' }));
-app.use(session({
-  name: 'webya.sid', secret: sessionSecret, resave: false, saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'strict', secure: IS_PROD, maxAge: 1000 * 60 * 60 * 8 },
-}));
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', fallthrough: false }));
 app.use(express.static(path.join(ROOT, 'public'), { extensions: ['html'] }));
 
@@ -205,23 +277,22 @@ app.post('/api/admin/login', async (req, res) => {
   if (rateLimit(loginHits, req.ip, 8, 15 * 60 * 1000)) return res.status(429).json({ error: 'Trop de tentatives. Réessayez dans 15 minutes.' });
   const { username, password } = req.body || {};
   const admin = readAdmin();
+  if (!admin) return res.status(503).json({ error: "Connexion admin désactivée : ajoutez la variable ADMIN_PASSWORD dans les réglages de l'hébergeur (Vercel > Settings > Environment Variables), puis redéployez." });
   const ok = typeof username === 'string' && typeof password === 'string' &&
     username === admin.username && await bcrypt.compare(password, admin.hash);
   if (!ok) return res.status(401).json({ error: "Nom d'utilisateur ou mot de passe incorrect." });
   loginHits.delete(req.ip);
-  req.session.regenerate(err => {
-    if (err) return res.status(500).json({ error: 'Erreur de session' });
-    req.session.admin = { username: admin.username };
-    res.json({ ok: true, username: admin.username });
-  });
+  setAuthCookie(res, makeToken(admin.username), SESSION_MS);
+  res.json({ ok: true, username: admin.username });
 });
-app.post('/api/admin/logout', (req, res) => req.session.destroy(() => { res.clearCookie('webya.sid'); res.json({ ok: true }); }));
+app.post('/api/admin/logout', (req, res) => { setAuthCookie(res, '', 0); res.json({ ok: true }); });
 
 function requireAdmin(req, res, next) {
-  if (req.session && req.session.admin) return next();
+  const user = readToken(req);
+  if (user) { req.admin = user; return next(); }
   res.status(401).json({ error: 'Non connecté' });
 }
-app.get('/api/admin/me', requireAdmin, (req, res) => res.json({ username: req.session.admin.username }));
+app.get('/api/admin/me', requireAdmin, (req, res) => res.json({ username: req.admin.username }));
 
 app.get('/api/admin/data', requireAdmin, (req, res) => res.json({ settings: db.settings, products: db.products, orders: db.orders }));
 
@@ -265,7 +336,10 @@ app.put('/api/admin/password', requireAdmin, async (req, res) => {
   const admin = readAdmin();
   if (!(typeof current === 'string' && await bcrypt.compare(current, admin.hash))) return res.status(400).json({ error: 'Mot de passe actuel incorrect.' });
   if (typeof nextPw !== 'string' || nextPw.length < 10) return res.status(400).json({ error: 'Le nouveau mot de passe doit contenir au moins 10 caractères.' });
-  fs.writeFileSync(ADMIN_FILE, JSON.stringify({ username: admin.username, hash: await bcrypt.hash(nextPw, 12) }), { mode: 0o600 });
+  if (ON_VERCEL) return res.status(400).json({ error: "Sur Vercel, le mot de passe se change dans Vercel > Settings > Environment Variables (ADMIN_PASSWORD), puis Redeploy." });
+  adminAccount = { username: admin.username, hash: await bcrypt.hash(nextPw, 12) };
+  tryWrite(ADMIN_FILE, JSON.stringify(adminAccount), 0o600);
+  setAuthCookie(res, makeToken(admin.username), SESSION_MS); // stay logged in on this device
   res.json({ ok: true });
 });
 
@@ -273,7 +347,8 @@ app.put('/api/admin/password', requireAdmin, async (req, res) => {
 const MIME_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
 const upload = multer({
   storage: multer.diskStorage({
-    destination: UPLOAD_DIR,
+    // Created on first upload (not at startup), so an unwritable disk can never crash the site.
+    destination: (req, file, cb) => fs.mkdir(UPLOAD_DIR, { recursive: true }, (err) => cb(err, UPLOAD_DIR)),
     filename: (req, file, cb) => cb(null, `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${MIME_EXT[file.mimetype]}`),
   }),
   limits: { fileSize: 5 * 1024 * 1024, files: 10 },

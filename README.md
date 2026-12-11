@@ -38,3 +38,18 @@ Si vous ne donnez pas de `ADMIN_PASSWORD`, un mot de passe aléatoire est créé
 Il faut un hébergement qui fait tourner Node.js, par exemple un VPS, Render ou Railway. En production, utilisez le HTTPS et ajoutez `NODE_ENV=production`.
 
 **Sauvegardez régulièrement** les dossiers `data/` (commandes et prix) et `uploads/` (photos).
+
+## Hébergement sur Vercel
+
+Le site fonctionne sur Vercel, mais Vercel ne permet pas d'écrire dans les fichiers du projet. Le site enregistre donc ses données dans `/tmp`, ou en mémoire si `/tmp` n'est pas disponible.
+
+**Variables à ajouter** dans Vercel → Settings → Environment Variables, puis faire **Redeploy** :
+- `ADMIN_PASSWORD` : obligatoire pour se connecter à `/admin` (utilisateur `admin`).
+- `SESSION_SECRET` : facultatif, une longue chaîne aléatoire.
+
+**Limites sur Vercel** (stockage temporaire) :
+- Les **commandes** de l'admin et les changements de **prix**, de **photos** et de **numéro WhatsApp** peuvent disparaître à tout moment, quand Vercel redémarre le serveur. Ils peuvent aussi ne pas apparaître pour tous les visiteurs. Chaque commande arrive quand même sur WhatsApp, donc aucune commande n'est perdue.
+- Les **photos ajoutées dans l'admin** ne sont pas gardées. Pour changer les photos de façon durable, remplacez les fichiers dans `public/images/products/` sur GitHub (mêmes noms de fichiers).
+- Le **mot de passe** se change dans la variable `ADMIN_PASSWORD`, pas dans l'admin.
+
+Pour que tout soit enregistré durablement, utilisez un hébergement avec un disque (Render avec un *Disk*, ou un VPS). On peut aussi relier le site à une base de données externe.
